@@ -31,7 +31,7 @@ export default function NewEventPage() {
     setLoading(false);
 
     if (!res.ok) return setError(data.error ?? "Something went wrong");
-    router.push(`/events/${data.shareCode}`);
+    router.push(`/events/${data.shareCode}/manage`);
   }
 
   return (
