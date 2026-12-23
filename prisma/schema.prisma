@@ -1,0 +1,47 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Event {
+  id        String   @id @default(cuid())
+  name      String
+  date      DateTime
+  price     Int
+  shareCode String   @unique
+  createdAt DateTime @default(now())
+  photos    Photo[]
+  unlocks   Unlock[]
+}
+
+model Photo {
+  id             String   @id @default(cuid())
+  eventId        String
+  event          Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  originalKey    String
+  previewKey     String
+  faceEmbeddings Json?
+  createdAt      DateTime @default(now())
+  unlocks        Unlock[]
+}
+
+model Unlock {
+  id         String   @id @default(cuid())
+  eventId    String
+  event      Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  photoId    String
+  photo      Photo    @relation(fields: [photoId], references: [id], onDelete: Cascade)
+  sessionId  String
+  unlockedAt DateTime @default(now())
+
+  @@unique([photoId, sessionId])
+}
