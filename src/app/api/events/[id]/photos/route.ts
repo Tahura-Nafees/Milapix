@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/server/db";
 import { uploadFile } from "@/server/storage";
 import { makeOriginal, makePreview } from "@/server/watermark";
+import { parseEmbeddings } from "@/server/embeddings";
 
 const ALLOWED = ["image/jpeg", "image/png", "image/webp"];
 const MAX_BYTES = 4 * 1024 * 1024; // Vercel's request body limit is about 4.5 MB
@@ -29,6 +30,8 @@ export async function POST(
     return NextResponse.json({ error: "Image is too large" }, { status: 413 });
   }
 
+  const embeddings = parseEmbeddings(form.get("embeddings"));
+
   const event = await prisma.event.findUnique({ where: { id } });
   if (!event)
     return NextResponse.json({ error: "Event not found" }, { status: 404 });
@@ -54,7 +57,16 @@ export async function POST(
   }
 
   const photo = await prisma.photo.create({
-    data: { id: photoId, eventId: id, originalKey, previewKey },
+    data: {
+      id: photoId,
+      eventId: id,
+      originalKey,
+      previewKey,
+      ...(embeddings ? { faceEmbeddings: embeddings } : {}),
+    },
   });
-  return NextResponse.json({ id: photo.id }, { status: 201 });
+  return NextResponse.json(
+    { id: photo.id, faces: embeddings ? embeddings.length : null },
+    { status: 201 },
+  );
 }

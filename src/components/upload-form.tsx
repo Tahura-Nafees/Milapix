@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { resizeImage } from "@/lib/resize-image";
+import { describeFaces, loadFaceApi } from "@/lib/face";
 
 const input =
   "w-full rounded-lg border border-neutral-400/40 bg-transparent px-3 py-2 outline-none focus:border-indigo-500";
@@ -23,14 +24,40 @@ export default function UploadForm({ eventId }: { eventId: string }) {
     setBusy(true);
     let done = 0;
     let failed = 0;
+    let faces = 0;
+    let noFaceData = 0;
     let message = "";
 
+    setStatus("Loading face detection (first time can take a while)...");
+    let modelsReady = true;
+    try {
+      await loadFaceApi();
+    } catch (err) {
+      console.error(err);
+      modelsReady = false;
+    }
+
     for (const file of files) {
-      setStatus(`Uploading ${done + failed + 1} of ${files.length}...`);
+      setStatus(`Processing ${done + failed + 1} of ${files.length}...`);
       try {
+        const resized = await resizeImage(file);
         const body = new FormData();
         body.set("password", password);
-        body.set("file", await resizeImage(file));
+        body.set("file", resized);
+
+        if (modelsReady) {
+          try {
+            const embeddings = await describeFaces(resized);
+            body.set("embeddings", JSON.stringify(embeddings));
+            faces += embeddings.length;
+          } catch (err) {
+            console.error(err);
+            noFaceData++;
+          }
+        } else {
+          noFaceData++;
+        }
+
         const res = await fetch(`/api/events/${eventId}/photos`, {
           method: "POST",
           body,
@@ -49,7 +76,15 @@ export default function UploadForm({ eventId }: { eventId: string }) {
     }
 
     setBusy(false);
-    setStatus(`${message} Uploaded ${done}, failed ${failed}.`.trim());
+    setStatus(
+      [
+        message,
+        `Uploaded ${done}, failed ${failed}. Faces found: ${faces}.`,
+        noFaceData > 0 ? `${noFaceData} photo(s) have no face data.` : "",
+      ]
+        .filter(Boolean)
+        .join(" "),
+    );
     if (done > 0) {
       form.reset();
       router.refresh();
@@ -76,7 +111,7 @@ export default function UploadForm({ eventId }: { eventId: string }) {
         disabled={busy}
         className="w-full rounded-lg bg-indigo-600 py-2 font-medium text-white disabled:opacity-60"
       >
-        {busy ? "Uploading..." : "Upload photos"}
+        {busy ? "Working..." : "Upload photos"}
       </button>
       {status && <p className="text-sm">{status}</p>}
     </form>
