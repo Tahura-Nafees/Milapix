@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/server/db";
 import { signedUrls } from "@/server/storage";
 import PhotoGrid from "@/components/photo-grid";
+import Link from "next/link";
+import { connection } from "next/server";
 
 type Props = { params: Promise<{ shareCode: string }> };
 
@@ -15,6 +17,7 @@ export default function EventPage({ params }: Props) {
 }
 
 async function EventDetails({ params }: Props) {
+  await connection();
   const { shareCode } = await params;
   const event = await prisma.event.findUnique({
     where: { shareCode },
@@ -40,12 +43,12 @@ async function EventDetails({ params }: Props) {
         <p className="mt-2 text-sm opacity-90">
           {photos.length} photos · {event.price} per photo
         </p>
-        <button
-          disabled
-          className="mt-4 rounded-lg bg-white px-4 py-2 font-medium text-indigo-700 opacity-70"
+        <Link
+          href={`/events/${event.shareCode}/find`}
+          className="mt-4 inline-block rounded-lg bg-white px-4 py-2 font-medium text-indigo-700"
         >
-          Find my photos (coming next)
-        </button>
+          Find my photos
+        </Link>
       </section>
 
       <PhotoGrid photos={photos} />

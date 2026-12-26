@@ -5,6 +5,7 @@ import QRCode from "qrcode";
 import { prisma } from "@/server/db";
 import { signedUrls } from "@/server/storage";
 import UploadForm from "@/components/upload-form";
+import { connection } from "next/server";
 
 type Props = { params: Promise<{ shareCode: string }> };
 
@@ -17,6 +18,7 @@ export default function ManagePage({ params }: Props) {
 }
 
 async function Manage({ params }: Props) {
+  await connection();
   const { shareCode } = await params;
   const event = await prisma.event.findUnique({
     where: { shareCode },
