@@ -20,7 +20,7 @@ async function Find({ params }: Props) {
   const { shareCode } = await params;
   const event = await prisma.event.findUnique({
     where: { shareCode },
-    select: { name: true },
+    select: { id: true, name: true },
   });
   if (!event) notFound();
 
@@ -36,7 +36,7 @@ async function Find({ params }: Props) {
         <h1 className="mt-2 text-2xl font-bold">Find your photos</h1>
         <p className="text-sm opacity-70">{event.name}</p>
       </div>
-      <FindPhotos />
+      <FindPhotos eventId={event.id} />
     </div>
   );
 }

@@ -13,7 +13,7 @@ const secondary =
 export default function SelfieCapture({
   onConfirm,
 }: {
-  onConfirm?: (selfie: HTMLCanvasElement) => void;
+  onConfirm?: (selfie: HTMLCanvasElement) => void | Promise<void>;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -22,6 +22,7 @@ export default function SelfieCapture({
   const [agreed, setAgreed] = useState(false);
   const [error, setError] = useState("");
   const [preview, setPreview] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
   const stopCamera = useCallback(() => {
     streamRef.current?.getTracks().forEach((t) => t.stop());
@@ -103,6 +104,24 @@ export default function SelfieCapture({
     startCamera();
   }
 
+  function nextPaint() {
+    // Lets the browser draw the spinner before heavy work starts
+    return new Promise<void>((resolve) =>
+      requestAnimationFrame(() => setTimeout(resolve, 0)),
+    );
+  }
+
+  async function confirm() {
+    if (submitting || !canvasRef.current) return;
+    setSubmitting(true);
+    await nextPaint();
+    try {
+      await onConfirm?.(canvasRef.current);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   return (
     <div className="space-y-4">
       {step === "consent" && (
@@ -111,8 +130,9 @@ export default function SelfieCapture({
           <p className="text-sm opacity-80">
             Milapix uses your camera to take one selfie and find the photos you
             appear in. Face data is sensitive, so here is how it works: your
-            selfie stays on your device and is discarded after matching. We
-            never store it.
+            selfie image stays on your device and is discarded after matching.
+            Only a numeric face signature is sent to compare against this
+            event&apos;s photos, and it is not stored.
           </p>
           <label className="flex items-start gap-3 text-sm">
             <input
@@ -174,12 +194,20 @@ export default function SelfieCapture({
             />
           </div>
           <button
-            onClick={() => onConfirm?.(canvasRef.current!)}
-            className={primary}
+            onClick={confirm}
+            disabled={submitting}
+            className={`${primary} flex items-center justify-center gap-2`}
           >
-            Use this selfie
+            {submitting && (
+              <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+            )}
+            {submitting ? "Finding your photos..." : "Use this selfie"}
           </button>
-          <button onClick={retake} className={secondary}>
+          <button
+            onClick={retake}
+            disabled={submitting}
+            className={`${secondary} disabled:opacity-50`}
+          >
             Retake
           </button>
         </>
