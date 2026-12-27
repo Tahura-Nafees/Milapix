@@ -4,11 +4,18 @@ import { useEffect, useState } from "react";
 import SelfieCapture from "./selfie-capture";
 import PhotoGrid, { type GalleryPhoto } from "./photo-grid";
 import { describeFaces, loadFaceApi } from "@/lib/face";
+import { getSessionId } from "@/lib/session";
 
 type Phase =
   | { name: "capture" }
   | { name: "matching"; message: string }
-  | { name: "results"; photos: GalleryPhoto[]; total: number }
+  | {
+      name: "results";
+      photos: GalleryPhoto[];
+      total: number;
+      price: number;
+      sessionId: string;
+    }
   | { name: "error"; message: string };
 
 const secondary =
@@ -17,7 +24,6 @@ const secondary =
 export default function FindPhotos({ eventId }: { eventId: string }) {
   const [phase, setPhase] = useState<Phase>({ name: "capture" });
 
-  // Start downloading the face models while the person takes the selfie
   useEffect(() => {
     loadFaceApi().catch(() => {});
   }, []);
@@ -42,11 +48,12 @@ export default function FindPhotos({ eventId }: { eventId: string }) {
       }
 
       setPhase({ name: "matching", message: "Finding your photos..." });
+      const sessionId = getSessionId();
       const debug = new URLSearchParams(window.location.search).has("debug");
       const res = await fetch(`/api/events/${eventId}/match`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ embedding: faces[0], debug }),
+        body: JSON.stringify({ embedding: faces[0], sessionId, debug }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Matching failed");
@@ -59,6 +66,8 @@ export default function FindPhotos({ eventId }: { eventId: string }) {
         name: "results",
         photos: data.matches,
         total: data.totalPhotos,
+        price: data.price,
+        sessionId,
       });
     } catch (err) {
       console.error(err);
@@ -66,8 +75,11 @@ export default function FindPhotos({ eventId }: { eventId: string }) {
         name: "error",
         message: "Something went wrong while matching. Please try again.",
       });
+    } finally {
+      // Delete the selfie: empty the canvas so no image data is left in memory
+      canvas.width = 0;
+      canvas.height = 0;
     }
-    // The selfie image isn't kept anywhere, so it is discarded here.
   }
 
   if (phase.name === "capture") return <SelfieCapture onConfirm={onSelfie} />;
@@ -102,20 +114,30 @@ export default function FindPhotos({ eventId }: { eventId: string }) {
     <div className="space-y-4">
       {phase.photos.length > 0 ? (
         <>
-          <h2 className="text-lg font-semibold">
-            We found {phase.photos.length} photo
-            {phase.photos.length === 1 ? "" : "s"} of you
-          </h2>
-          <PhotoGrid photos={phase.photos} />
+          <div>
+            <h2 className="text-lg font-semibold">
+              We found {phase.photos.length} photo
+              {phase.photos.length === 1 ? "" : "s"} of you
+            </h2>
+            <p className="text-sm opacity-70">
+              Your selfie has been deleted. Tap a photo to unlock the clean
+              version.
+            </p>
+          </div>
+          <PhotoGrid
+            photos={phase.photos}
+            unlock={{ price: phase.price, sessionId: phase.sessionId }}
+          />
         </>
       ) : (
         <div className="space-y-2 rounded-2xl border border-neutral-500/30 p-6 text-center">
           <p className="font-medium">No matches found</p>
           <p className="text-sm opacity-70">
             {phase.total === 0
-              ? "This event doesn't have photos yet. Check back soon."
+              ? "This event has no photos yet. Check back soon."
               : "Try another selfie in good light, or check back after more photos are uploaded."}
           </p>
+          <p className="text-xs opacity-60">Your selfie has been deleted.</p>
         </div>
       )}
       <button

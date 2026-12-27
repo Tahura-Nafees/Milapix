@@ -30,7 +30,13 @@ export default function SelfieCapture({
   }, []);
 
   // Turn the camera off if the person leaves the page
-  useEffect(() => stopCamera, [stopCamera]);
+  useEffect(
+    () => () => {
+      stopCamera();
+      canvasRef.current = null; // drop our reference to the selfie
+    },
+    [stopCamera],
+  );
 
   async function startCamera() {
     setError("");

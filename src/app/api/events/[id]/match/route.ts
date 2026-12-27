@@ -21,11 +21,17 @@ export async function POST(
     return NextResponse.json({ error: "Invalid face data" }, { status: 400 });
   }
   const selfie: number[] = body.embedding;
+  const sessionId =
+    typeof body.sessionId === "string" &&
+    body.sessionId.length >= 16 &&
+    body.sessionId.length <= 64
+      ? body.sessionId
+      : "";
   const threshold = Number(process.env.MATCH_THRESHOLD ?? DEFAULT_THRESHOLD);
 
   const event = await prisma.event.findUnique({
     where: { id },
-    select: { id: true },
+    select: { id: true, price: true },
   });
   if (!event)
     return NextResponse.json({ error: "Event not found" }, { status: 404 });
@@ -50,11 +56,21 @@ export async function POST(
     .sort((a, b) => a.distance - b.distance);
 
   const matched = scored.filter((s) => s.distance <= threshold);
+
+  const unlockedRows = sessionId
+    ? await prisma.unlock.findMany({
+        where: { eventId: id, sessionId },
+        select: { photoId: true },
+      })
+    : [];
+  const unlockedIds = new Set(unlockedRows.map((u) => u.photoId));
+
   const urls = await signedUrls(matched.map((m) => m.previewKey));
   const matches = matched
     .map((m, i) => ({
       id: m.id,
       url: urls[i],
+      unlocked: unlockedIds.has(m.id),
       distance: Math.round(m.distance * 1000) / 1000,
     }))
     .filter((m) => m.url);
@@ -62,9 +78,9 @@ export async function POST(
   const result: Record<string, unknown> = {
     matches,
     totalPhotos: photos.length,
+    price: event.price,
   };
 
-  // For tuning only: closest photos even if they didn't match (never in production)
   if (body.debug === true && process.env.NODE_ENV !== "production") {
     result.debug = {
       threshold,

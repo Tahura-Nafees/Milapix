@@ -45,7 +45,7 @@ async function EventDetails({ params }: Props) {
         </p>
         <Link
           href={`/events/${event.shareCode}/find`}
-          className="mt-4 inline-block rounded-lg bg-white px-4 py-2 font-medium text-indigo-700"
+          className="press mt-4 inline-block rounded-lg bg-white px-4 py-2 font-medium text-indigo-700"
         >
           Find my photos
         </Link>

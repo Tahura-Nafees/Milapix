@@ -29,3 +29,16 @@ export async function signedUrls(keys: string[], expiresIn = 3600) {
   const byPath = new Map(data.map((d) => [d.path, d.signedUrl]));
   return keys.map((k) => byPath.get(k) ?? "");
 }
+
+// Short-lived link that downloads the clean original as a file
+export async function signedDownloadUrl(
+  key: string,
+  filename: string,
+  expiresIn = 300,
+) {
+  const { data, error } = await client()
+    .storage.from(bucket())
+    .createSignedUrl(key, expiresIn, { download: filename });
+  if (error) throw error;
+  return data.signedUrl;
+}

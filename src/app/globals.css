@@ -24,3 +24,47 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+@layer components {
+  button:not(:disabled),
+  [role="button"],
+  select {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  button,
+  .press {
+    transition:
+      transform 120ms ease,
+      filter 150ms ease,
+      background-color 150ms ease;
+  }
+  button:not(:disabled):hover,
+  .press:hover {
+    filter: brightness(1.12);
+  }
+  button:not(:disabled):active,
+  .press:active {
+    transform: scale(0.97);
+    filter: brightness(0.92);
+  }
+
+  :is(button, a, input, select, textarea):focus-visible {
+    outline: 2px solid #6366f1;
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button,
+  .press {
+    transition: none;
+  }
+  button:not(:disabled):active,
+  .press:active {
+    transform: none;
+  }
+}
