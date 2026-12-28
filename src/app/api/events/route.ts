@@ -1,16 +1,16 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/server/db";
+import { requireAdmin } from "@/server/admin-auth";
 import { makeShareCode } from "@/server/share-code";
 
 export async function POST(req: Request) {
-  const body = await req.json().catch(() => null);
-  if (!body || body.password !== process.env.ADMIN_PASSWORD) {
-    return NextResponse.json({ error: "Wrong password" }, { status: 401 });
-  }
+  const denied = await requireAdmin();
+  if (denied) return denied;
 
-  const name = String(body.name ?? "").trim();
-  const date = new Date(body.date);
-  const price = Number(body.price);
+  const body = await req.json().catch(() => null);
+  const name = String(body?.name ?? "").trim();
+  const date = new Date(body?.date);
+  const price = Number(body?.price);
 
   if (
     !name ||

@@ -21,6 +21,28 @@ type Phase =
 const secondary =
   "w-full rounded-lg border border-neutral-400/40 py-2.5 font-medium";
 
+function Split({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)] lg:items-start lg:gap-12">
+      <div>{children}</div>
+      <aside className="space-y-4 rounded-2xl border border-neutral-500/30 p-5 text-sm lg:order-first">
+        <h2 className="font-semibold">Tips for a good match</h2>
+        <ul className="list-inside list-disc space-y-1 opacity-80">
+          <li>Face a window or a light, not a bright background.</li>
+          <li>Take off sunglasses, a mask or a hat brim.</li>
+          <li>Only you in the frame, looking at the camera.</li>
+        </ul>
+        <h2 className="pt-2 font-semibold">Your privacy</h2>
+        <p className="opacity-80">
+          Your selfie stays on your device and is deleted after matching. Only a
+          numeric face signature is compared against this event&apos;s photos,
+          and it is never stored.
+        </p>
+      </aside>
+    </div>
+  );
+}
+
 export default function FindPhotos({ eventId }: { eventId: string }) {
   const [phase, setPhase] = useState<Phase>({ name: "capture" });
 
@@ -82,31 +104,41 @@ export default function FindPhotos({ eventId }: { eventId: string }) {
     }
   }
 
-  if (phase.name === "capture") return <SelfieCapture onConfirm={onSelfie} />;
+  if (phase.name === "capture") {
+    return (
+      <Split>
+        <SelfieCapture onConfirm={onSelfie} />
+      </Split>
+    );
+  }
 
   if (phase.name === "matching") {
     return (
-      <div className="rounded-2xl border border-neutral-500/30 p-8 text-center">
-        <span className="mx-auto mb-3 block h-6 w-6 animate-spin rounded-full border-2 border-neutral-400/40 border-t-indigo-500" />
-        <p className="font-medium">{phase.message}</p>
-        <p className="mt-2 text-sm opacity-70">
-          The first time can take a little longer while face detection loads.
-        </p>
-      </div>
+      <Split>
+        <div className="rounded-2xl border border-neutral-500/30 p-8 text-center">
+          <span className="mx-auto mb-3 block h-6 w-6 animate-spin rounded-full border-2 border-neutral-400/40 border-t-indigo-500" />
+          <p className="font-medium">{phase.message}</p>
+          <p className="mt-2 text-sm opacity-70">
+            The first time can take a little longer while face detection loads.
+          </p>
+        </div>
+      </Split>
     );
   }
 
   if (phase.name === "error") {
     return (
-      <div className="space-y-3 rounded-2xl border border-red-500/40 p-5">
-        <p className="text-sm text-red-500">{phase.message}</p>
-        <button
-          onClick={() => setPhase({ name: "capture" })}
-          className={secondary}
-        >
-          Try again
-        </button>
-      </div>
+      <Split>
+        <div className="space-y-3 rounded-2xl border border-red-500/40 p-5">
+          <p className="text-sm text-red-500">{phase.message}</p>
+          <button
+            onClick={() => setPhase({ name: "capture" })}
+            className={secondary}
+          >
+            Try again
+          </button>
+        </div>
+      </Split>
     );
   }
 
@@ -130,7 +162,7 @@ export default function FindPhotos({ eventId }: { eventId: string }) {
           />
         </>
       ) : (
-        <div className="space-y-2 rounded-2xl border border-neutral-500/30 p-6 text-center">
+        <div className="max-w-md space-y-2 rounded-2xl border border-neutral-500/30 p-6">
           <p className="font-medium">No matches found</p>
           <p className="text-sm opacity-70">
             {phase.total === 0
@@ -142,7 +174,7 @@ export default function FindPhotos({ eventId }: { eventId: string }) {
       )}
       <button
         onClick={() => setPhase({ name: "capture" })}
-        className={secondary}
+        className="rounded-lg border border-neutral-400/40 px-6 py-2.5 font-medium"
       >
         Take another selfie
       </button>

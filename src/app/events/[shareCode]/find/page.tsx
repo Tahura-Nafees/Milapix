@@ -1,9 +1,9 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { prisma } from "@/server/db";
 import FindPhotos from "@/components/find-photos";
-import { connection } from "next/server";
 
 type Props = { params: Promise<{ shareCode: string }> };
 
@@ -25,7 +25,7 @@ async function Find({ params }: Props) {
   if (!event) notFound();
 
   return (
-    <div className="mx-auto max-w-md space-y-6">
+    <div className="space-y-6">
       <div>
         <Link
           href={`/events/${shareCode}`}

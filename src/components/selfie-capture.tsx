@@ -159,7 +159,7 @@ export default function SelfieCapture({
 
       {/* The video stays mounted so the stream can attach to it */}
       <div
-        className={`relative aspect-square w-full overflow-hidden rounded-2xl bg-neutral-900 ${
+        className={`relative mx-auto aspect-square w-[min(100%,45dvh)] overflow-hidden rounded-2xl bg-neutral-900 ${
           step === "live" || step === "starting" ? "" : "hidden"
         }`}
       >
@@ -192,7 +192,7 @@ export default function SelfieCapture({
 
       {step === "captured" && (
         <>
-          <div className="aspect-square w-full overflow-hidden rounded-2xl bg-neutral-900">
+          <div className="mx-auto aspect-square w-[min(100%,45dvh)] overflow-hidden rounded-2xl bg-neutral-900">
             <img
               src={preview}
               alt="Your selfie"

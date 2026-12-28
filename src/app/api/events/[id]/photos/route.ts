@@ -1,9 +1,10 @@
 import { randomUUID } from "crypto";
 import { NextResponse } from "next/server";
 import { prisma } from "@/server/db";
+import { requireAdmin } from "@/server/admin-auth";
+import { parseEmbeddings } from "@/server/embeddings";
 import { uploadFile } from "@/server/storage";
 import { makeOriginal, makePreview } from "@/server/watermark";
-import { parseEmbeddings } from "@/server/embeddings";
 
 const ALLOWED = ["image/jpeg", "image/png", "image/webp"];
 const MAX_BYTES = 4 * 1024 * 1024; // Vercel's request body limit is about 4.5 MB
@@ -12,12 +13,11 @@ export async function POST(
   req: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+
   const { id } = await params;
   const form = await req.formData();
-
-  if (form.get("password") !== process.env.ADMIN_PASSWORD) {
-    return NextResponse.json({ error: "Wrong password" }, { status: 401 });
-  }
 
   const file = form.get("file");
   if (!(file instanceof File) || !ALLOWED.includes(file.type)) {
@@ -29,10 +29,12 @@ export async function POST(
   if (file.size > MAX_BYTES) {
     return NextResponse.json({ error: "Image is too large" }, { status: 413 });
   }
-
   const embeddings = parseEmbeddings(form.get("embeddings"));
 
-  const event = await prisma.event.findUnique({ where: { id } });
+  const event = await prisma.event.findUnique({
+    where: { id },
+    select: { id: true },
+  });
   if (!event)
     return NextResponse.json({ error: "Event not found" }, { status: 404 });
 

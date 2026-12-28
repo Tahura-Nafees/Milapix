@@ -42,3 +42,14 @@ export async function signedDownloadUrl(
   if (error) throw error;
   return data.signedUrl;
 }
+
+// Deletes files from the bucket (used when a photo or event is deleted)
+export async function removeFiles(keys: string[]) {
+  const list = keys.filter(Boolean);
+  for (let i = 0; i < list.length; i += 100) {
+    const { error } = await client()
+      .storage.from(bucket())
+      .remove(list.slice(i, i + 100));
+    if (error) throw error;
+  }
+}
