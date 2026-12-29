@@ -76,6 +76,15 @@ export default function PhotoGrid({
     );
   }
 
+  // Bigger tiles when there are only a few photos, so the page doesn't look empty
+  const few = photos.length <= 2;
+  const gridClass =
+    photos.length === 1
+      ? "max-w-md grid-cols-1"
+      : photos.length === 2
+        ? "max-w-3xl grid-cols-2"
+        : "grid-cols-2 sm:grid-cols-3 lg:grid-cols-4";
+
   const current = open !== null ? photos[open] : null;
   const isUnlocked = current ? unlockedIds.has(current.id) : false;
   const navBtn =
@@ -85,12 +94,14 @@ export default function PhotoGrid({
 
   return (
     <>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+      <div className={`grid gap-3 ${gridClass}`}>
         {photos.map((p, i) => (
           <button
             key={p.id}
             onClick={() => show(i)}
-            className="group relative aspect-square overflow-hidden rounded-xl bg-neutral-800"
+            className={`group relative overflow-hidden rounded-xl bg-neutral-800 ${
+              few ? "aspect-4/3" : "aspect-square"
+            }`}
           >
             <img
               src={p.url}

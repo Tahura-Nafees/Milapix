@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
+import NavLink from "@/components/nav-link";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -20,12 +22,15 @@ export default function RootLayout({
             <Link href="/" className="text-xl font-bold">
               Milapix
             </Link>
-            <Link
-              href="/admin"
-              className="text-sm opacity-70 hover:opacity-100"
+            <Suspense
+              fallback={
+                <span className="px-3 py-1.5 text-sm opacity-70">
+                  Photographers
+                </span>
+              }
             >
-              Photographers
-            </Link>
+              <NavLink href="/admin">Photographers</NavLink>
+            </Suspense>
           </div>
         </header>
         <main className="mx-auto w-full max-w-6xl flex-1 p-4 lg:py-8">

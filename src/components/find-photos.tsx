@@ -142,42 +142,75 @@ export default function FindPhotos({ eventId }: { eventId: string }) {
     );
   }
 
-  return (
-    <div className="space-y-4">
-      {phase.photos.length > 0 ? (
-        <>
+  if (phase.photos.length === 0) {
+    const empty = phase.total === 0;
+    return (
+      <Split>
+        <div className="space-y-5 rounded-2xl border border-neutral-500/30 p-6">
+          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-indigo-600/10 text-2xl">
+            🔍
+          </div>
           <div>
-            <h2 className="text-lg font-semibold">
-              We found {phase.photos.length} photo
-              {phase.photos.length === 1 ? "" : "s"} of you
+            <h2 className="text-xl font-semibold">
+              {empty ? "No photos in this event yet" : "No matches found"}
             </h2>
-            <p className="text-sm opacity-70">
-              Your selfie has been deleted. Tap a photo to unlock the clean
-              version.
+            <p className="mt-1 text-sm opacity-70">
+              {empty
+                ? "The photographer hasn't uploaded any photos yet. Check back soon."
+                : "We couldn't find a photo that matches your selfie. The photographer may not have uploaded yours yet, or the light was tricky."}
             </p>
           </div>
-          <PhotoGrid
-            photos={phase.photos}
-            unlock={{ price: phase.price, sessionId: phase.sessionId }}
-          />
-        </>
-      ) : (
-        <div className="max-w-md space-y-2 rounded-2xl border border-neutral-500/30 p-6">
-          <p className="font-medium">No matches found</p>
-          <p className="text-sm opacity-70">
-            {phase.total === 0
-              ? "This event has no photos yet. Check back soon."
-              : "Try another selfie in good light, or check back after more photos are uploaded."}
-          </p>
-          <p className="text-xs opacity-60">Your selfie has been deleted.</p>
+          {!empty && (
+            <div className="space-y-2 text-sm">
+              <p className="font-medium">What you can try</p>
+              <ul className="list-inside list-disc space-y-1 opacity-80">
+                <li>Retake the selfie facing a window or a bright light.</li>
+                <li>Take off sunglasses, a mask or a hat brim.</li>
+                <li>Check back later if photos are still being uploaded.</li>
+              </ul>
+            </div>
+          )}
+          <p className="text-xs opacity-60">✓ Your selfie has been deleted.</p>
+          <button
+            onClick={() => setPhase({ name: "capture" })}
+            className={secondary}
+          >
+            Take another selfie
+          </button>
         </div>
-      )}
-      <button
-        onClick={() => setPhase({ name: "capture" })}
-        className="rounded-lg border border-neutral-400/40 px-6 py-2.5 font-medium"
-      >
-        Take another selfie
-      </button>
+      </Split>
+    );
+  }
+
+  const count = phase.photos.length;
+  return (
+    <div className="grid gap-8 lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)] lg:items-start">
+      <aside className="space-y-4 rounded-2xl border border-neutral-500/30 p-5">
+        <div>
+          <p className="text-4xl font-bold">{count}</p>
+          <p className="text-sm opacity-70">
+            photo{count === 1 ? "" : "s"} of you found
+          </p>
+        </div>
+        <ul className="space-y-2 text-sm opacity-80">
+          <li>
+            🔒 Previews are watermarked. Tap a photo to unlock the clean
+            version.
+          </li>
+          <li>💳 {phase.price} per photo (demo checkout, no real payment).</li>
+          <li>✓ Your selfie has been deleted.</li>
+        </ul>
+        <button
+          onClick={() => setPhase({ name: "capture" })}
+          className={secondary}
+        >
+          Take another selfie
+        </button>
+      </aside>
+      <PhotoGrid
+        photos={phase.photos}
+        unlock={{ price: phase.price, sessionId: phase.sessionId }}
+      />
     </div>
   );
 }

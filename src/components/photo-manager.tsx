@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { resizeImage } from "@/lib/resize-image";
 import { describeFaces, loadFaceApi } from "@/lib/face";
 import ConfirmDialog from "./confirm-dialog";
+import Lightbox from "./lightbox";
 
 export type ManagedPhoto = { id: string; url: string; faces: number | null };
 
@@ -34,6 +35,7 @@ export default function PhotoManager({
   } | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
   const [confirmId, setConfirmId] = useState<string | null>(null);
+  const [viewIndex, setViewIndex] = useState<number | null>(null);
 
   async function modelsReady() {
     try {
@@ -171,8 +173,10 @@ export default function PhotoManager({
     try {
       const res = await fetch(`/api/photos/${confirmId}`, { method: "DELETE" });
       if (res.status === 401) return router.push("/admin/login");
-      if (res.ok) router.refresh();
-      else setStatus("Could not delete the photo.");
+      if (res.ok) {
+        setViewIndex(null); // close the viewer if the photo was deleted from there
+        router.refresh();
+      } else setStatus("Could not delete the photo.");
     } catch {
       setStatus("Network problem. Please try again.");
     } finally {
@@ -237,21 +241,28 @@ export default function PhotoManager({
           <span className="text-sm">{busy ? "Working..." : "Add photos"}</span>
         </button>
 
-        {photos.map((p) => (
+        {photos.map((p, i) => (
           <div
             key={p.id}
             className={`group relative aspect-square overflow-hidden rounded-xl bg-neutral-800 ${
               deleting === p.id ? "opacity-40" : ""
             }`}
           >
-            {p.url && (
-              <img
-                src={p.url}
-                alt=""
-                loading="lazy"
-                className="h-full w-full object-cover"
-              />
-            )}
+            <button
+              type="button"
+              aria-label="View photo"
+              onClick={() => setViewIndex(i)}
+              className="absolute inset-0"
+            >
+              {p.url && (
+                <img
+                  src={p.url}
+                  alt=""
+                  loading="lazy"
+                  className="h-full w-full object-cover"
+                />
+              )}
+            </button>
             <span
               className={`absolute bottom-2 left-2 rounded-full px-2 py-0.5 text-xs text-white ${
                 p.faces === null ? "bg-amber-600" : "bg-black/60"
@@ -276,6 +287,15 @@ export default function PhotoManager({
         <p className="text-sm opacity-70">
           No photos yet. Use the + tile to add your first photos.
         </p>
+      )}
+
+      {viewIndex !== null && photos[viewIndex] && (
+        <Lightbox
+          photos={photos}
+          index={viewIndex}
+          onChange={setViewIndex}
+          onClose={() => setViewIndex(null)}
+        />
       )}
 
       <ConfirmDialog

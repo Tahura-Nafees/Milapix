@@ -33,7 +33,7 @@ async function Manage({ params }: Props) {
     include: {
       photos: {
         orderBy: { createdAt: "desc" },
-        select: { id: true, previewKey: true, faceEmbeddings: true },
+        select: { id: true, originalKey: true, faceEmbeddings: true },
       },
       _count: { select: { unlocks: true } },
     },
@@ -43,8 +43,9 @@ async function Manage({ params }: Props) {
   const guestPath = `/events/${event.shareCode}`;
   const shareUrl = `${await getBaseUrl()}${guestPath}`;
   const [qr, urls] = await Promise.all([
-    QRCode.toDataURL(shareUrl, { width: 320, margin: 2 }),
-    signedUrls(event.photos.map((p) => p.previewKey)),
+    // generated large so the downloaded file prints sharply; it is shown small below
+    QRCode.toDataURL(shareUrl, { width: 640, margin: 2 }),
+    signedUrls(event.photos.map((p) => p.originalKey)),
   ]);
 
   const photos = event.photos.map((p, i) => ({
@@ -68,7 +69,15 @@ async function Manage({ params }: Props) {
           <Link href="/admin" className="text-sm underline opacity-70">
             ← All events
           </Link>
-          <h1 className="text-2xl font-bold">{event.name}</h1>
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-2xl font-bold">{event.name}</h1>
+            <EventSettings
+              id={event.id}
+              name={event.name}
+              date={event.date.toISOString().slice(0, 10)}
+              price={event.price}
+            />
+          </div>
           <p className="text-sm opacity-70">
             {event.date.toLocaleDateString("en-GB", {
               dateStyle: "long",
@@ -97,49 +106,42 @@ async function Manage({ params }: Props) {
           unprocessed={unprocessed}
         />
 
-        <aside className="space-y-6">
-          <section className="space-y-3 rounded-2xl border border-neutral-500/30 p-4">
+        <aside>
+          <section className="space-y-4 rounded-2xl border border-neutral-500/30 p-4">
             <h2 className="font-semibold">Share with players</h2>
-            <img
-              src={qr}
-              alt="Event QR code"
-              width={200}
-              height={200}
-              className="w-full max-w-50 rounded-lg"
-            />
+            <div className="flex items-start gap-4">
+              <img
+                src={qr}
+                alt="Event QR code"
+                width={112}
+                height={112}
+                className="h-28 w-28 flex-none rounded-lg"
+              />
+              <div className="flex min-w-0 flex-1 flex-col gap-2">
+                <CopyButton path={guestPath} className="w-full text-center" />
+                <a
+                  href={qr}
+                  download={`milapix-${event.shareCode}.png`}
+                  className="press rounded-lg border border-neutral-400/40 px-3 py-1.5 text-center text-sm font-medium"
+                >
+                  Download QR
+                </a>
+                <Link
+                  href={guestPath}
+                  target="_blank"
+                  className="press rounded-lg border border-neutral-400/40 px-3 py-1.5 text-center text-sm font-medium"
+                >
+                  Guest page
+                </Link>
+              </div>
+            </div>
             <input
               readOnly
               value={shareUrl}
               className="w-full rounded-lg border border-neutral-400/40 bg-transparent px-3 py-2 text-sm"
               aria-label="Share link"
             />
-            <div className="flex flex-wrap gap-2">
-              <CopyButton path={guestPath} />
-              <a
-                href={qr}
-                download={`milapix-${event.shareCode}.png`}
-                className="press rounded-lg border border-neutral-400/40 px-3 py-1.5 text-sm font-medium"
-              >
-                Download QR
-              </a>
-              <Link
-                href={guestPath}
-                target="_blank"
-                className="press rounded-lg border border-neutral-400/40 px-3 py-1.5 text-sm font-medium"
-              >
-                Open guest page
-              </Link>
-            </div>
           </section>
-
-          <div className="rounded-2xl border border-neutral-500/30 p-4">
-            <EventSettings
-              id={event.id}
-              name={event.name}
-              date={event.date.toISOString().slice(0, 10)}
-              price={event.price}
-            />
-          </div>
         </aside>
       </div>
     </div>

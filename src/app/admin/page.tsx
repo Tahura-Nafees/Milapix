@@ -6,6 +6,7 @@ import { isAdmin } from "@/server/admin-auth";
 import CopyButton from "@/components/copy-button";
 import LogoutButton from "@/components/logout-button";
 import PageLoading from "@/components/page-loading";
+import NewEventButton from "@/components/new-event-button";
 
 export const metadata = { title: "Your events" };
 
@@ -38,24 +39,19 @@ async function Dashboard() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">Your events</h1>
         <div className="flex gap-2">
-          <Link
-            href="/admin/events/new"
-            className="press rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white"
-          >
-            + New event
-          </Link>
+          <NewEventButton className="press rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white" />
           <LogoutButton />
         </div>
       </div>
 
-      <div className="grid max-w-md grid-cols-3 gap-3">
+      <div className="grid gap-4 sm:grid-cols-3">
         {stats.map((s) => (
           <div
             key={s.label}
-            className="rounded-xl border border-neutral-500/30 p-4 text-center"
+            className="rounded-2xl border border-neutral-500/30 p-6"
           >
-            <p className="text-2xl font-bold">{s.value}</p>
-            <p className="text-xs opacity-70">{s.label}</p>
+            <p className="text-sm opacity-70">{s.label}</p>
+            <p className="mt-2 text-4xl font-bold">{s.value}</p>
           </div>
         ))}
       </div>
@@ -66,12 +62,7 @@ async function Dashboard() {
           <p className="text-sm opacity-70">
             Create your first event to start uploading photos.
           </p>
-          <Link
-            href="/admin/events/new"
-            className="press inline-block rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white"
-          >
-            + New event
-          </Link>
+          <NewEventButton className="press rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white" />
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
