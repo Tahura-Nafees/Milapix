@@ -43,6 +43,26 @@ function Split({ children }: { children: React.ReactNode }) {
   );
 }
 
+function InfoItem({
+  icon,
+  title,
+  text,
+}: {
+  icon: string;
+  title: string;
+  text: string;
+}) {
+  return (
+    <div className="flex gap-3">
+      <span className="text-xl">{icon}</span>
+      <div>
+        <p className="font-medium">{title}</p>
+        <p className="mt-0.5 text-sm opacity-70">{text}</p>
+      </div>
+    </div>
+  );
+}
+
 export default function FindPhotos({ eventId }: { eventId: string }) {
   const [phase, setPhase] = useState<Phase>({ name: "capture" });
 
@@ -160,16 +180,6 @@ export default function FindPhotos({ eventId }: { eventId: string }) {
                 : "We couldn't find a photo that matches your selfie. The photographer may not have uploaded yours yet, or the light was tricky."}
             </p>
           </div>
-          {!empty && (
-            <div className="space-y-2 text-sm">
-              <p className="font-medium">What you can try</p>
-              <ul className="list-inside list-disc space-y-1 opacity-80">
-                <li>Retake the selfie facing a window or a bright light.</li>
-                <li>Take off sunglasses, a mask or a hat brim.</li>
-                <li>Check back later if photos are still being uploaded.</li>
-              </ul>
-            </div>
-          )}
           <p className="text-xs opacity-60">✓ Your selfie has been deleted.</p>
           <button
             onClick={() => setPhase({ name: "capture" })}
@@ -183,34 +193,68 @@ export default function FindPhotos({ eventId }: { eventId: string }) {
   }
 
   const count = phase.photos.length;
+  const unlock = { price: phase.price, sessionId: phase.sessionId };
+  const info = [
+    {
+      icon: "🔒",
+      title: "Watermarked previews",
+      text: "Tap a photo to unlock the clean version.",
+    },
+    {
+      icon: "💳",
+      title: `${phase.price} per photo`,
+      text: "Demo checkout, no real payment is taken.",
+    },
+    {
+      icon: "✓",
+      title: "Selfie deleted",
+      text: "Your selfie has been deleted.",
+    },
+  ];
+
   return (
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)] lg:items-start">
-      <aside className="space-y-4 rounded-2xl border border-neutral-500/30 p-5">
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-4xl font-bold">{count}</p>
-          <p className="text-sm opacity-70">
-            photo{count === 1 ? "" : "s"} of you found
+          <h2 className="text-2xl font-bold">
+            We found {count} photo{count === 1 ? "" : "s"} of you
+          </h2>
+          <p className="mt-1 text-sm opacity-70">
+            Tap a photo to see it bigger and unlock the clean version.
           </p>
         </div>
-        <ul className="space-y-2 text-sm opacity-80">
-          <li>
-            🔒 Previews are watermarked. Tap a photo to unlock the clean
-            version.
-          </li>
-          <li>💳 {phase.price} per photo (demo checkout, no real payment).</li>
-          <li>✓ Your selfie has been deleted.</li>
-        </ul>
         <button
           onClick={() => setPhase({ name: "capture" })}
-          className={secondary}
+          className="rounded-lg border border-neutral-400/40 px-4 py-2 text-sm font-medium"
         >
           Take another selfie
         </button>
-      </aside>
-      <PhotoGrid
-        photos={phase.photos}
-        unlock={{ price: phase.price, sessionId: phase.sessionId }}
-      />
+      </div>
+
+      {count === 1 ? (
+        <div className="grid gap-6 lg:grid-cols-2">
+          <div className="flex flex-col justify-center gap-6 rounded-2xl border border-neutral-500/30 p-6 lg:h-88">
+            {info.map((i) => (
+              <InfoItem key={i.title} {...i} />
+            ))}
+          </div>
+          <PhotoGrid photos={phase.photos} unlock={unlock} />
+        </div>
+      ) : (
+        <>
+          <div className="grid gap-4 sm:grid-cols-3">
+            {info.map((i) => (
+              <div
+                key={i.title}
+                className="rounded-2xl border border-neutral-500/30 p-5"
+              >
+                <InfoItem {...i} />
+              </div>
+            ))}
+          </div>
+          <PhotoGrid photos={phase.photos} unlock={unlock} />
+        </>
+      )}
     </div>
   );
 }
